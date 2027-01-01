@@ -1,0 +1,15 @@
+{
+  "name": "surto-na-vila",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Surto na Vila — Jogo Tático 3D Diorama",
+  "scripts": {
+    "build": "node scripts/bundle.mjs"
+  },
+  "dependencies": {
+    "three": "^0.174.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0"
+  }
+}

@@ -1,0 +1,28 @@
+# Dependencies
+node_modules/
+
+# Android build intermediates & generated assets
+android/build/
+android/assets/www/index.html
+
+# Signing keys & secrets (NEVER commit!)
+*.keystore
+*.jks
+*.p12
+*.pem
+*.key
+.env
+.env.*
+
+# Packaged binaries & archives
+*.apk
+*.apk.idsig
+*.zip
+
+# Verification screenshots
+screenshots/
+screenshots_v*/
+
+# OS noise
+.DS_Store
+Thumbs.db

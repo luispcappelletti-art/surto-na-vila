@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b101b" />
+  <title>Surto na Vila</title>
+  <style>/*__INLINE_CSS__*/</style>
+</head>
+<body>
+  <canvas id="game-canvas"></canvas>
+
+  <!-- Floating subtle vignette for cinematic miniature tilt-shift framing -->
+  <div id="vignette"></div>
+
+  <!-- Live toast banner (combos, guard infected, healer cure, invalid tap) -->
+  <div id="toast" class="hidden"></div>
+
+  <!-- TITLE OVERLAY — keeps the live 3D village diorama shining across the center -->
+  <div id="title-screen" class="screen-overlay">
+    <div class="title-top">
+      <div class="title-badge">DIORAMA TÁTICO 3D</div>
+      <h1 class="game-title">SURTO NA VILA</h1>
+      <p class="game-sub">Posicione os zumbis nos pontos certos e infecte a cidade inteira</p>
+    </div>
+
+    <div class="title-bottom">
+      <div id="mode-picker" class="mode-picker">
+        <button class="mode-pill active" data-mode="classic">
+          <span class="mp-name">Clássico</span>
+          <span class="mp-sub">Sem limite de tempo</span>
+        </button>
+        <button class="mode-pill" data-mode="barracks">
+          <span class="mp-name">Modo Quartéis</span>
+          <span class="mp-sub">Quartéis geram guardas</span>
+        </button>
+      </div>
+      <div id="level-picker" class="level-picker"></div>
+      <div class="title-cta-row">
+        <button id="btn-title-config" class="btn-secondary btn-config-title" title="Configurar dificuldade">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          <span>Configurar</span>
+        </button>
+        <button id="btn-play" class="btn-primary btn-glow">
+          <span>JOGAR</span>
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- IN-GAME HUD -->
+  <div id="hud" class="hidden">
+    <button id="btn-restore-hud" class="restore-hud-btn hidden" title="Mostrar controles">
+      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+      <span>Mostrar</span>
+      <span id="restore-dom-pct" class="restore-dom-pct">0%</span>
+    </button>
+
+    <div class="hud-top">
+      <div class="hud-pill hud-status">
+        <div class="hud-status-row">
+          <span id="hud-level-name" class="hud-level-name">Praça do Campinho</span>
+          <span id="hud-timer" class="hud-timer">∞</span>
+        </div>
+        <div class="hud-dom-row">
+          <span id="hud-dom-pct" class="hud-dom-pct">0% DOMÍNIO</span>
+          <span id="hud-infected-text" class="hud-infected-num">0/26</span>
+        </div>
+        <div class="hud-progress-wrap">
+          <div id="hud-progress-fill" class="hud-progress-fill" style="width: 0%"></div>
+        </div>
+        <div id="hud-barracks-badge" class="hud-barracks-badge hidden">QUARTÉIS: 1/1</div>
+      </div>
+
+      <div class="hud-actions">
+        <button id="btn-config" class="icon-btn" title="Configurar dificuldade">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </button>
+        <button id="btn-quality" class="icon-btn quality-btn" title="Qualidade gráfica">ULTRA</button>
+        <button id="btn-speed" class="icon-btn hidden" title="Velocidade">1×</button>
+        <button id="btn-sound" class="icon-btn" title="Som">
+          <svg id="icon-sound-on" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+          <svg id="icon-sound-off" class="hidden" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
+        </button>
+        <button id="btn-menu" class="icon-btn" title="Menu">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Compact HUD Boss HP Bar (shown during active combat when a Titã Boss is alive) -->
+    <div id="boss-hp-bar" class="boss-hp-bar hidden">
+      <div class="boss-hp-top">
+        <span class="boss-hp-label">TITÃ BOSS</span>
+        <span id="boss-hp-text" class="boss-hp-text">85 / 85 HP</span>
+      </div>
+      <div class="boss-hp-track">
+        <div id="boss-hp-fill" class="boss-hp-fill" style="width: 100%"></div>
+      </div>
+    </div>
+
+    <!-- Compact floating camera controls on right edge -->
+    <div class="cam-controls">
+      <button id="btn-min-hud" class="cam-btn cam-btn-min" title="Minimizar tela">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+      </button>
+      <button id="btn-rot-left" class="cam-btn" title="Girar esquerda">↺</button>
+      <button id="btn-rot-right" class="cam-btn" title="Girar direita">↻</button>
+      <button id="btn-cam-reset" class="cam-btn" title="Centralizar">⌖</button>
+    </div>
+
+    <!-- Planning dock -->
+    <div id="dock-planning" class="hud-bottom">
+      <div id="hud-defenders-pill" class="defenders-pill">24 Civis • 1 Guarda • 1 Curandeiro</div>
+      <div class="hint-line">Toque na rua ou campinho para posicionar • Arraste para mover a câmera</div>
+      <div id="zombie-cards" class="zombie-cards"></div>
+      <div class="dock-buttons">
+        <button id="btn-clear" class="btn-secondary">Limpar</button>
+        <button id="btn-launch" class="btn-primary btn-launch" disabled>
+          <span>LIBERAR SURTO</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Running dock with live tactical actions -->
+    <div id="dock-running" class="hud-bottom hidden">
+      <div id="action-hint" class="action-hint hidden"></div>
+      <div id="action-cards" class="action-cards"></div>
+      <div class="running-bar">
+        <div class="bio-pill">
+          <span class="bio-label">BIO</span>
+          <span id="bio-value" class="bio-value">35</span>
+          <div class="bio-mini-bar">
+            <div id="bio-mini-fill" class="bio-mini-fill" style="width: 35%"></div>
+          </div>
+        </div>
+        <div id="combo-badge" class="combo-badge">SURTO ATIVO</div>
+        <button id="btn-restart-run" class="btn-secondary btn-restart-sm">Reiniciar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- DIFFICULTY CONFIGURATION MODAL -->
+  <div id="config-modal" class="modal-backdrop hidden">
+    <div class="modal-card config-card">
+      <div class="config-header">
+        <h2 class="config-title">Equilibrar Dificuldade</h2>
+        <div id="config-level-name" class="config-sub">Praça do Campinho</div>
+      </div>
+
+      <div class="preset-row">
+        <button class="preset-btn" data-preset="easy">Fácil</button>
+        <button class="preset-btn" data-preset="normal">Padrão</button>
+        <button class="preset-btn" data-preset="hard">Difícil</button>
+      </div>
+
+      <div class="config-scroll">
+        <div class="config-section-label">Zumbis Disponíveis</div>
+        <div id="config-zombies" class="config-list"></div>
+
+        <div class="config-section-label">Defesas da Cidade</div>
+        <div id="config-defenders" class="config-list"></div>
+      </div>
+
+      <div class="config-footer">
+        <button id="btn-cfg-reset" class="btn-secondary btn-cfg-sm">Padrão</button>
+        <button id="btn-cfg-cancel" class="btn-secondary btn-cfg-sm">Cancelar</button>
+        <button id="btn-cfg-apply" class="btn-primary btn-cfg-apply">Aplicar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- END / RESULT MODAL -->
+  <div id="result-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div id="result-stars" class="result-stars"></div>
+      <h2 id="result-title">CIDADE INFECTADA!</h2>
+      <p id="result-desc">Todos os moradores viraram zumbis.</p>
+      <div class="modal-actions">
+        <button id="btn-modal-menu" class="btn-secondary">Fases</button>
+        <button id="btn-modal-retry" class="btn-secondary">Jogar de novo</button>
+        <button id="btn-modal-next" class="btn-primary">Próxima Fase</button>
+      </div>
+    </div>
+  </div>
+
+  <script>/*__INLINE_JS__*/</script>
+</body>
+</html>
